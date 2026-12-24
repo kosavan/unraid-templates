@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CommunityApplications>
+  <Profile>Unraid Docker templates maintained by kosavan for MASHINA, a self-hosted vehicle logbook. Report installation and template issues in the unraid-templates repository on GitHub.</Profile>
+  <Icon>https://raw.githubusercontent.com/kosavan/mashina/v1.22.1/frontend/public/icon-512.png</Icon>
+  <WebPage>https://github.com/kosavan/unraid-templates</WebPage>
+</CommunityApplications>
