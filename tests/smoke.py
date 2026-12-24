@@ -30,8 +30,11 @@ def docker(*args, stdin=None, env=None):
 
 
 @contextmanager
-def serve(image, directory, setup_code):
+def serve(image, directory, setup_code, owner):
     options = ["--network", APP.findtext("Network"), *APP.findtext("ExtraParams").split()]
+    if owner == "10001:10001":
+        # Preserve the old template, which inherits the image's non-root user.
+        options.remove("--user=99:100")
     env = os.environ.copy()
     for config in APP.findall("Config"):
         target = config.get("Target")
@@ -59,21 +62,26 @@ def serve(image, directory, setup_code):
         else:
             raise RuntimeError("The test container never reached the health endpoint")
         assert health == {"version": image.split(":")[-1], "schema": "007", "status": "ok"}
-        assert docker("exec", cid, "id", "-u") == "10001"
-        assert docker("exec", cid, "id", "-g") == "10001"
-        for path in ("/app/data", "/app/data/mashina.db"):
-            assert docker("exec", cid, "stat", "-c", "%u:%g", path) == "10001:10001"
+        uid, gid = owner.split(":")
+        assert docker("exec", cid, "id", "-u") == uid
+        assert docker("exec", cid, "id", "-g") == gid
+        for path, mode in (
+            ("/app/data", "700"),
+            ("/app/data/uploads", "700"),
+            ("/app/data/mashina.db", "600"),
+        ):
+            assert docker("exec", cid, "stat", "-c", "%u:%g:%a", path) == f"{owner}:{mode}"
         assert docker("inspect", "-f", "{{.HostConfig.ReadonlyRootfs}}", cid) == "true"
         assert docker("inspect", "-f", "{{.HostConfig.Privileged}}", cid) == "false"
-        print(f"{health['version']} passed health, schema and runtime checks.", flush=True)
+        print(f"{health['version']} passed health, schema and file permissions as {owner}.", flush=True)
         yield cid, address
     finally:
         docker("stop", cid)
         docker("rm", cid)
 
 
-def exercise(image, directory, *, create, restore, credentials, mutation, setup_code):
-    with serve(image, directory, setup_code if create else "") as (cid, address):
+def exercise(image, directory, *, create, restore, credentials, mutation, setup_code, owner):
+    with serve(image, directory, setup_code if create else "", owner) as (cid, address):
         opener = build_opener(HTTPCookieProcessor(CookieJar()))
         headers = {"Content-Type": "application/json", "Origin": address}
 
@@ -126,11 +134,16 @@ def main():
     images = (IMAGE, PREVIOUS, EARLIER)
     for image in images:
         subprocess.run(["docker", "pull", "--quiet", image], check=True)
-    for starting_image in images:
+    scenarios = [(IMAGE, "99:100")] + [(image, "10001:10001") for image in images]
+    for starting_image, owner in scenarios:
         # The runner is disposable. Each scenario gets a dedicated empty local bind mount.
         directory = Path(tempfile.mkdtemp(prefix="mashina-test-", dir=os.environ["RUNNER_TEMP"]))
-        subprocess.run(["sudo", "chown", "10001:10001", str(directory)], check=True)
+        if owner == "99:100":
+            # Start with a typical DockerMan-created directory. The app tightens permissions.
+            directory.chmod(0o755)
+        subprocess.run(["sudo", "chown", owner, str(directory)], check=True)
         fixtures = {
+            "owner": owner,
             "setup_code": secrets.token_urlsafe(32),
             "credentials": {"username": "ci-owner", "password": secrets.token_urlsafe(32)},
             "mutation": {
@@ -139,7 +152,8 @@ def main():
             },
         }
         exercise(starting_image, directory, create=True, restore=False, **fixtures)
-        exercise(IMAGE, directory, create=False, restore=starting_image == PREVIOUS, **fixtures)
+        restore = owner == "99:100" or starting_image == PREVIOUS
+        exercise(IMAGE, directory, create=False, restore=restore, **fixtures)
     print("Web setup, registration lock, recreation and upgrades on unchanged mounts passed.")
 
 

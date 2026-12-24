@@ -31,7 +31,7 @@ def check(online=False):
     assert "create-admin" not in ET.tostring(APP, encoding="unicode")
     assert APP.find("PostArgs") is None
     assert APP.findtext("ExtraParams").split() == [
-        "--init", "--read-only", "--tmpfs=/tmp:rw,size=128m,mode=1777",
+        "--user=99:100", "--init", "--read-only", "--tmpfs=/tmp:rw,size=128m,mode=1777",
         "--cap-drop=ALL", "--security-opt=no-new-privileges", "--stop-timeout=30",
     ]
     configs = {item.get("Target"): item for item in APP.findall("Config")}
