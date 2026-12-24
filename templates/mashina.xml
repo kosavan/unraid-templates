@@ -1,24 +1,25 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <Container version="2">
   <Name>MASHINA</Name>
-  <Repository>ghcr.io/kosavan/mashina:1.22.1</Repository>
+  <Repository>ghcr.io/kosavan/mashina:1.23.0</Repository>
   <Registry>https://github.com/kosavan/mashina/pkgs/container/mashina</Registry>
   <Network>bridge</Network>
   <Shell>sh</Shell>
   <Privileged>false</Privileged>
   <Support>https://github.com/kosavan/unraid-templates/issues</Support>
   <Project>https://github.com/kosavan/mashina</Project>
-  <Overview>Keep fuel purchases, repair receipts, tire changes and service reminders for each car on your own server. Share a vehicle with other drivers, review running costs and import LubeLogger CSV files. The mobile web app can queue entries offline and sync them when you reopen it online. Prepare the data directory before starting, then create the first administrator in the container console. See the installation guide for both commands.</Overview>
+  <Overview>Keep fuel purchases, repair receipts, tire changes and service reminders for each car on your own server. Share a vehicle with other drivers, review running costs and import LubeLogger CSV files. The mobile web app can queue entries offline and sync them when you reopen it online.</Overview>
   <Category>Productivity:</Category>
   <WebUI>http://[IP]:[PORT:8000]</WebUI>
   <TemplateURL>https://raw.githubusercontent.com/kosavan/unraid-templates/main/templates/mashina.xml</TemplateURL>
-  <Icon>https://raw.githubusercontent.com/kosavan/mashina/v1.22.1/frontend/public/icon-512.png</Icon>
-  <Screenshot>https://raw.githubusercontent.com/kosavan/mashina/v1.22.1/docs/assets/en/garage.png</Screenshot>
-  <Screenshot>https://raw.githubusercontent.com/kosavan/mashina/v1.22.1/docs/assets/en/analytics.png</Screenshot>
-  <Requires>Prepare an empty local appdata folder owned by UID and GID 10001. After launch run /app/.venv/bin/python -m backend.cli create-admin in the container console. Installation guide at https://github.com/kosavan/unraid-templates</Requires>
+  <Icon>https://raw.githubusercontent.com/kosavan/mashina/v1.23.0/frontend/public/icon-512.png</Icon>
+  <Screenshot>https://raw.githubusercontent.com/kosavan/mashina/v1.23.0/docs/assets/en/garage.png</Screenshot>
+  <Screenshot>https://raw.githubusercontent.com/kosavan/mashina/v1.23.0/docs/assets/en/analytics.png</Screenshot>
+  <Requires>For a new garage, prepare a private local appdata folder owned by 10001:10001 and enter a one-time setup code. Create the owner in WebUI, then clear the code. For upgrades keep the existing folder and leave the code blank. See https://github.com/kosavan/unraid-templates</Requires>
   <ExtraParams>--init --read-only --tmpfs=/tmp:rw,size=128m,mode=1777 --cap-drop=ALL --security-opt=no-new-privileges --stop-timeout=30</ExtraParams>
   <Config Name="Web interface" Target="8000" Default="8289" Mode="tcp" Description="Host port for the web app. Use a trusted network or an HTTPS reverse proxy." Type="Port" Display="always" Required="true" Mask="false"/>
   <Config Name="Garage data" Target="/app/data" Default="/mnt/user/appdata/mashina" Mode="rw" Description="Persistent database, photos, documents and local settings. Prepare this directory for UID and GID 10001 before first use." Type="Path" Display="always" Required="true" Mask="false"/>
+  <Config Name="One-time setup code" Target="MASHINA_BOOTSTRAP_TOKEN" Default="" Mode="" Description="New garages only. Generate a random code of 16–256 characters with no surrounding spaces. Enter it in WebUI with a different owner password, then clear this field and apply." Type="Variable" Display="always" Required="false" Mask="true"/>
   <Config Name="Browser origin" Target="MASHINA_ORIGIN" Default="" Mode="" Description="Leave empty for direct LAN access. For a reverse proxy set the exact public HTTPS origin, including any non-standard port and no path." Type="Variable" Display="advanced" Required="false" Mask="false"/>
   <Config Name="Secure cookies" Target="MASHINA_SECURE_COOKIES" Default="0|1" Mode="" Description="Set to 1 with HTTPS. This prevents sign-in over plain HTTP." Type="Variable" Display="advanced" Required="true" Mask="false"/>
   <Config Name="Machine API" Target="MASHINA_API_ENABLED" Default="0|1" Mode="" Description="Optional scoped access for integrations such as Home Assistant. Create a restricted key in MASHINA after enabling." Type="Variable" Display="advanced" Required="true" Mask="false"/>

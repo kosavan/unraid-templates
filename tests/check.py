@@ -8,7 +8,7 @@ import xml.etree.ElementTree as ET
 ROOT = Path(__file__).resolve().parents[1]
 APP = ET.parse(ROOT / "templates" / "mashina.xml").getroot()
 PROFILE = ET.parse(ROOT / "ca_profile.xml").getroot()
-IMAGE = "ghcr.io/kosavan/mashina:1.22.1"
+IMAGE = "ghcr.io/kosavan/mashina:1.23.0"
 BASE = "https://github.com/kosavan/unraid-templates"
 
 
@@ -28,13 +28,17 @@ def check(online=False):
     )
     assert APP.findtext("Category") == "Productivity:"
     assert APP.findtext("Overview").strip() and len(APP.findall("Requires")) == 1
+    assert "create-admin" not in ET.tostring(APP, encoding="unicode")
     assert APP.find("PostArgs") is None
     assert APP.findtext("ExtraParams").split() == [
         "--init", "--read-only", "--tmpfs=/tmp:rw,size=128m,mode=1777",
         "--cap-drop=ALL", "--security-opt=no-new-privileges", "--stop-timeout=30",
     ]
     configs = {item.get("Target"): item for item in APP.findall("Config")}
-    assert len(configs) == len(APP.findall("Config")) == 5
+    assert len(configs) == len(APP.findall("Config")) == 6
+    setup = configs["MASHINA_BOOTSTRAP_TOKEN"]
+    assert setup.get("Mask") == "true" and setup.get("Required") == "false"
+    assert setup.get("Display") == "always"
     for item in configs.values():
         assert not item.text and set(item.attrib) == {
             "Name", "Target", "Default", "Mode", "Description", "Type", "Display", "Required", "Mask"
@@ -43,6 +47,7 @@ def check(online=False):
     for target, kind, mode, default in [
         ("8000", "Port", "tcp", "8289"),
         ("/app/data", "Path", "rw", "/mnt/user/appdata/mashina"),
+        ("MASHINA_BOOTSTRAP_TOKEN", "Variable", "", ""),
         ("MASHINA_ORIGIN", "Variable", "", ""),
         ("MASHINA_SECURE_COOKIES", "Variable", "", "0|1"),
         ("MASHINA_API_ENABLED", "Variable", "", "0|1"),
@@ -53,7 +58,7 @@ def check(online=False):
     images = [APP.findtext("Icon")] + [s.text for s in APP.findall("Screenshot")]
     assert len(images) == 3
     for url in images:
-        assert url.startswith("https://raw.githubusercontent.com/kosavan/mashina/v1.22.1/")
+        assert url.startswith("https://raw.githubusercontent.com/kosavan/mashina/v1.23.0/")
         if online:
             with urllib.request.urlopen(url, timeout=30) as response:
                 assert response.read(8) == b"\x89PNG\r\n\x1a\n"
